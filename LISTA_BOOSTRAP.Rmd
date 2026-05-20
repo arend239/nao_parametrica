@@ -1,0 +1,693 @@
+---
+title: "Lista de exercícios Bootstrap e Teste de Monte Carlo"
+subtitle: "Estatística Não Paramétrica"
+author: "Márcia Barbian"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    number_sections: false
+    toc_float:
+      collapsed: true
+      smooth_scroll: true
+    theme: cosmo
+    highlight: tango
+    code_folding: show
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.width = 9,
+  fig.height = 5.2,
+  dpi = 120
+)
+
+set.seed(202605)
+library(ggplot2)
+
+kde_colors <- c(
+  "#1f77b4", "#e4572e", "#2ca02c", "#7b2cbf",
+  "#f2a541", "#17a398", "#4d908e"
+)
+
+theme_set(theme_minimal(base_size = 13))
+
+scale_color_kde <- function(...) {
+  scale_color_manual(values = kde_colors, ...)
+}
+
+scale_fill_kde <- function(...) {
+  scale_fill_manual(values = kde_colors, ...)
+}
+
+```
+
+<style>
+body {
+  color: #1f2933;
+}
+
+.main-container {
+  max-width: 1120px !important;
+}
+
+h1, h2, h3 {
+  color: #17324d;
+  font-weight: 750;
+}
+
+h1 {
+  border-bottom: 3px solid #e7edf3;
+  padding-bottom: 0.25em;
+  margin-top: 1.25em;
+}
+
+.title {
+  color: #102a43;
+  font-weight: 800;
+}
+
+.subtitle {
+  color: #486581;
+}
+
+pre {
+  border-radius: 8px;
+  border: 1px solid #d9e2ec;
+}
+
+code {
+  color: #9a3412;
+}
+
+.tocify {
+  border-radius: 8px;
+  border: 1px solid #d9e2ec;
+}
+
+.callout {
+  border-left: 6px solid #2f80ed;
+  background: #f3f8ff;
+  padding: 14px 18px;
+  margin: 18px 0;
+  border-radius: 0 8px 8px 0;
+}
+
+.callout strong {
+  color: #17324d;
+}
+
+.algorithm {
+  border-left: 6px solid #17a398;
+  background: #f0fbf9;
+  padding: 14px 18px;
+  margin: 18px 0;
+  border-radius: 0 8px 8px 0;
+}
+
+.interpretation {
+  border-left: 6px solid #e4572e;
+  background: #fff6f0;
+  padding: 14px 18px;
+  margin: 18px 0;
+  border-radius: 0 8px 8px 0;
+}
+
+.checkpoint {
+  border: 1px solid #d9e2ec;
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  padding: 14px 18px;
+  margin: 20px 0;
+  border-radius: 8px;
+}
+
+.plot-caption {
+  color: #52606d;
+  font-size: 0.95em;
+  margin-top: -8px;
+}
+
+table {
+  font-size: 0.95em;
+}
+
+.azul {
+  color: #1e40af;
+  background-color: #eff6ff; /* (Opcional) Fundo azul super claro para destacar o bloco */
+  border-left: 4px solid #3b82f6; /* (Opcional) Linha lateral esquerda */
+  padding: 12px 16px;
+  margin: 15px 0;
+  border-radius: 0 6px 6px 0;
+}
+
+</style>
+
+**Lista de Exercícios**
+
+A LISTA PODE SER FEITA EM GRUPOS DE ATÉ 5 PESSOAS. DEVE SER ENTREGUE O ARQUIVO RMARKDOWN.
+
+## Exercício 1
+
+O erro de uma estimativa bootstrap possui dois componentes principais:
+
+- erro de amostragem (dependente de $n$);
+- erro de Monte Carlo (dependente do número de replicações $B$).
+
+### a)
+
+1. Gere uma amostra de tamanho $n=50$ de uma distribuição exponencial com taxa $\lambda=1$.
+
+2. Implemente um procedimento bootstrap para estimar o erro padrão da média amostral utilizando os seguintes valores de $B$:
+
+$$B \in \{10, 100, 1000, 5000\}.$$
+
+3. Para cada valor de $B$, repita todo o procedimento bootstrap 100 vezes.
+
+4. Construa gráficos comparando:
+   - a variabilidade das estimativas;
+   - o comportamento do erro padrão conforme $B$ aumenta.
+
+
+```{r}
+
+set.seed(202605)
+
+n <- 50
+Bs <- c(10, 100, 1000, 5000)
+reps <- 100
+results <- matrix(NA, nrow = reps, ncol = length(Bs))
+colnames(results) <- paste("B =", Bs)
+
+for (i in 1:reps) {
+  x <- rexp(n, rate = 1)
+
+  for (j in seq_along(Bs)) {
+    B <- Bs[j]
+    medias_boot <- replicate(B, mean(sample(x, replace = TRUE)))
+    results[i, j] <- sd(medias_boot)
+  }
+}
+
+boxplot(results,
+        main = "Variabilidade do Erro Padrão Bootstrap",
+        ylab = "Erro Padrão da Média")
+```
+
+### b)
+
+Explique por que o aumento de $B$ reduz o erro de Monte Carlo. Relacione sua resposta com a Lei dos Grandes Números.
+
+:::{.azul}
+O erro de Monte Carlo surge porque não estamos avaliando todas as $n^n$ possíveis reamostras, mas sim aproximando a distribuição empírica através de $B$ sorteios. Pela Lei dos Grandes Números (LGN), à medida que $B \to \infty$, a variância amostral calculada nas $B$ réplicas converge quase certamente para a verdadeira variância bootstrap (que é condicionada à amostra original). O aumento de $B$ reduz a variabilidade dessa aproximação, mas não diminui o erro de amostragem original (que só diminui aumentando $n$).
+:::
+
+---
+
+## Exercício 2
+
+O bootstrap não paramétrico pode apresentar inconsistência para estatísticas extremas?
+
+### a)
+
+1. Gere uma amostra de tamanho $n=50$ de uma distribuição Uniforme$(0,1)$.
+
+2. Considere o estimador:
+
+$$\hat{\theta} = X_{(n)} = \max(X_1, \dots, X_n).$$
+
+3. Realize $B=1000$ replicações bootstrap para estimar a distribuição de $\hat{\theta}$.
+
+4. Faça:
+   - um histograma das replicações bootstrap;
+   - uma comparação com a distribuição teórica do máximo.
+
+```{r}
+n <- 50
+x <- runif(n)
+theta_obs <- max(x)
+B <- 1000
+theta_boot <- numeric(B)
+
+for(b in 1:B) {
+  theta_boot[b] <- max(sample(x, size = n, replace = TRUE))
+}
+
+hist(theta_boot, breaks = 20, col = "coral", prob = TRUE,
+     main = "Distribuição Bootstrap do Máximo",
+     xlab = expression(hat(theta)^"*"))
+abline(v = theta_obs, col = "red", lwd = 2, lty = 2)
+curve(dbeta(x, shape1 = n, shape2 = 1),
+      add = TRUE, col = "darkblue", lwd = 2.5)
+```
+
+### b)
+
+Explique por que:
+
+$$P(\hat{\theta}^* = \hat{\theta}) \approx 0.632$$
+
+:::{.azul}
+Para que o máximo da reamostra seja exatamente o máximo da amostra original, o valor máximo original deve ser sorteado pelo menos uma vez. A probabilidade de um elemento específico não ser sorteado em uma extração é $1 - 1/n$. Em $n$ extrações independentes, essa probabilidade é $(1 - 1/n)^n$.
+Para $n \to \infty$ , $(1 - 1/n)^n \approx e^{-1} \approx 0.368$.
+Logo, a probabilidade de ser sorteado (e consequentemente ser o máximo da reamostra) é $1 - 0.368 = 0.632$.
+:::
+
+### c)
+
+Discuta por que o bootstrap não paramétrico é inconsistente para o máximo amostral.
+
+:::{.azul}
+Quando você reamestra de {$X_1$, …, $X_n$}$, nenhuma reamostra pode produzir um valor maior que $X_n$. A distribuição empírica $\hat{F}_n$ atribui probabilidade zero acima de $X_n$.
+
+Para uma Uniforme(0,1) o máximo normalizado converge para:
+
+$$
+n(1 - X_{(n)}) \xrightarrow{d} \text{Exponencial}(1)
+$$
+
+Isso significa que a flutuação do máximo amostral em relação ao verdadeiro parâmetro $\theta = 1$ é contínua.
+A distribuição bootstrap de $n(X_n - X_n)$ dado os dados converge para uma distribuição com massa ~63,2% concentrada em zero (quando $X_n* = X_n$) e o restante espalhado nos outros valores. Isso nunca converge para Exponencial(1)
+
+:::
+
+---
+
+## Exercício 3
+
+Os diferentes métodos de intervalos bootstrap possuem desempenhos distintos em distribuições assimétricas.
+
+### a)
+
+1. Gere dados de uma distribuição Log-normal.
+
+2. Extraia amostras de tamanho $n=30$.
+
+3. Utilize uma simulação de Monte Carlo com 1000 repetições para calcular a taxa de cobertura dos seguintes intervalos:
+   - intervalo normal bootstrap;
+   - intervalo percentil bootstrap.
+
+4. Compare:
+   - largura média dos intervalos;
+   - taxa de cobertura;
+   - estabilidade dos métodos.
+
+```{r}
+
+set.seed(202605)
+
+n <- 30
+B <- 1000
+reps <- 1000
+mu <- 0
+sigma <- 1
+media_verdadeira <- exp(mu + sigma^2 / 2) # E(X) da Log-normal
+
+cob_norm <- 0
+cob_perc <- 0
+comp_norm <- 0
+comp_perc <- 0
+
+for (i in 1:reps) {
+  x <- rlnorm(n, meanlog = mu, sdlog = sigma)
+  theta_hat <- mean(x)
+  boot_reps <- numeric(B)
+
+  for(b in 1:B){
+    boot_reps[b] <- mean(sample(x, replace = TRUE))
+  }
+
+  ep_boot <- sd(boot_reps)
+
+  # Intervalo Normal
+  ic_norm <- theta_hat + c(-1, 1) * qnorm(0.975) * ep_boot
+  # Intervalo Percentil
+  ic_perc <- quantile(boot_reps, probs = c(0.025, 0.975))
+
+  if(media_verdadeira >= ic_norm[1] && media_verdadeira <= ic_norm[2]) cob_norm <- cob_norm + 1
+  if(media_verdadeira >= ic_perc[1] && media_verdadeira <= ic_perc[2]) cob_perc <- cob_perc + 1
+
+  comp_norm <- comp_norm + diff(ic_norm)
+  comp_perc <- comp_perc + diff(ic_perc)
+}
+
+resultados_ic <- data.frame(
+  Metodo = c("Normal", "Percentil"),
+  Cobertura = c(cob_norm / reps, cob_perc / reps),
+  Comprimento_Medio = c(comp_norm / reps, comp_perc / reps)
+)
+print(resultados_ic)
+```
+
+### b)
+
+Qual método apresentou melhor desempenho?
+:::{.azul}
+Método percentil foi levemente superior: cobertura pouco mais próxima do nível nominal de 95% e intervalo mais curto.
+:::
+### c)
+
+Explique por que o método percentil pode apresentar vantagens em distribuições assimétricas.
+
+:::{.azul}
+
+O método percentil tem as seguintes vantagens teóricas quando a distribuição populacional é assimétrica:
+
+1. **Invariância por Transformações Monótonas**: Se $g(\cdot)$ é uma função estritamente crescente, o intervalo percentil de $g(\theta)$ é exatamente a transformação dos limites do intervalo percentil de $\theta$. Ou seja, $\text{IC}_{percentil}(g(\theta)) = [g(\theta^*_{\alpha/2}), g(\theta^*_{1-\alpha/2})]$. O intervalo normal não possui essa propriedade devido à linearidade do desvio padrão.
+
+2. **Adaptação à Assimetria**: O intervalo percentil é construído diretamente a partir dos quantis empíricos da distribuição bootstrap $\bar{X}^*$. Desse modo, ele reflete a assimetria da distribuição amostral empírica, alongando a cauda superior e encurtando a inferior. O intervalo normal, por outro lado, usa a fórmula simétrica $\bar{X} \pm z_{1-\alpha/2}\widehat{se}_{boot}$, sendo incapaz de se ajustar à assimetria real da distribuição amostral.
+
+3. **Respeito ao Suporte dos Dados**: Como os quantis da média bootstrap dependem diretamente de médias de reamostras dos dados originais (que são todos estritamente positivos na Log-normal), o limite inferior do intervalo percentil nunca será menor do que o valor mínimo observado na amostra. O intervalo normal frequentemente gera limites inferiores negativos inválidos sob assimetria acentuada.
+:::
+---
+
+## Exercício 4
+
+O intervalo bootstrap estudantizado possui maior acurácia assintótica?
+
+### a)
+
+1. Considere uma amostra pequena ($n=15$).
+
+2. Implemente:
+   - intervalo pivotal básico;
+   - intervalo bootstrap estudantizado.
+
+3. Considere como parâmetro de interesse a variância populacional.
+
+4. Compare, via simulação:
+   - taxa de cobertura;
+   - comprimento médio dos intervalos.
+
+```{r}
+
+fast_col_vars <- function(mat) {
+  n <- nrow(mat)
+  (colSums(mat^2) - (colSums(mat)^2) / n) / (n - 1)
+}
+
+M_ex4 <- 1000
+B_ex4 <- 500
+n_ex4 <- 15
+true_var_ex4 <- 1
+
+cov_basic_ex4 <- logical(M_ex4)
+cov_stud_ex4 <- logical(M_ex4)
+largura_basic_ex4 <- numeric(M_ex4)
+largura_stud_ex4 <- numeric(M_ex4)
+
+for (m in 1:M_ex4) {
+  # Gerar amostra de uma Normal(0, 1)
+  y <- rnorm(n_ex4, mean = 0, sd = 1)
+  s2_orig <- var(y)
+
+  # Erro padrão original plug-in para s^2 sob normalidade:
+  # Var(S^2) = 2 * sigma^4 / (n-1) => se(S^2) = S^2 * sqrt(2/(n-1))
+  se_orig <- s2_orig * sqrt(2 / (n_ex4 - 1))
+
+  # Realizar bootstrap vetorizado para variâncias
+  boot_samples <- matrix(sample(y, size = n_ex4 * B_ex4, replace = TRUE), nrow = n_ex4)
+  boot_vars <- fast_col_vars(boot_samples)
+
+  # Obter estimativa do erro padrão em cada amostra bootstrap para estudantizar
+  se_boot <- boot_vars * sqrt(2 / (n_ex4 - 1))
+
+  # Estatística estudantizada t*
+  boot_ts <- ifelse(se_boot > 0, (boot_vars - s2_orig) / se_boot, 0)
+
+  # 1. Intervalo Pivotal Básico
+  # IC = [2*theta_hat - theta*_(1-alpha/2), 2*theta_hat - theta*_(alpha/2)]
+  q_basic <- quantile(boot_vars, probs = c(0.025, 0.975), names = FALSE)
+  ci_basic <- c(2 * s2_orig - q_basic[2], 2 * s2_orig - q_basic[1])
+
+  # 2. Intervalo Estudantizado (Bootstrap-t)
+  # IC = [theta_hat - t*_(1-alpha/2)*se_hat, theta_hat - t*_(alpha/2)*se_hat]
+  q_t <- quantile(boot_ts, probs = c(0.025, 0.975), names = FALSE)
+  ci_stud <- c(s2_orig - q_t[2] * se_orig, s2_orig - q_t[1] * se_orig)
+
+  # Cobertura e largura
+  cov_basic_ex4[m] <- (true_var_ex4 >= ci_basic[1] && true_var_ex4 <= ci_basic[2])
+  cov_stud_ex4[m] <- (true_var_ex4 >= ci_stud[1] && true_var_ex4 <= ci_stud[2])
+
+  largura_basic_ex4[m] <- ci_basic[2] - ci_basic[1]
+  largura_stud_ex4[m] <- ci_stud[2] - ci_stud[1]
+}
+
+# Consolidar resultados
+tabela_ex4 <- data.frame(
+  Metodo = c("Pivotal Básico", "Bootstrap Estudantizado (Bootstrap-t)"),
+  Taxa_Cobertura = c(mean(cov_basic_ex4), mean(cov_stud_ex4)),
+  Largura_Media = c(mean(largura_basic_ex4), mean(largura_stud_ex4)),
+  Desvio_Padrao_Largura = c(sd(largura_basic_ex4), sd(largura_stud_ex4))
+)
+
+tabela_ex4
+```
+
+:::{.azul}
+**Análise dos Resultados**
+
+- **Taxa de Cobertura**: O **Intervalo Estudantizado** atinge uma taxa de cobertura empiricamente mais próxima do valor nominal ($95\%$) do que o **Pivotal Básico** para a variância em pequenas amostras. Isso se deve à sua maior taxa de convergência assintótica (correção de segunda ordem).
+
+- **Largura Média**: O intervalo estudantizado costuma ser mais largo e apresentar uma variabilidade maior no seu comprimento. Isso ocorre porque o erro padrão $S^2\sqrt{2/(n-1)}$ varia substancialmente entre as amostras em tamanhos pequenos ($n=15$), o que infla as caudas da estatística estudantizada $t^*$.
+
+**Discussão: Acurácia Assintótica do Intervalo Estudantizado**
+
+O intervalo bootstrap estudantizado possui maior **acurácia assintótica**? Sim, teoricamente.
+
+1. **Acurácia de Segunda Ordem**: O erro de cobertura de um intervalo de confiança simétrico clássico ou do bootstrap pivotal básico é de ordem $O(n^{-1/2})$. Já o método estudantizado elimina o termo assintótico de viés e assimetria de ordem inferior, resultando em um erro de cobertura de ordem $O(n^{-1})$, o que o caracteriza como um método de segunda ordem de precisão.
+
+2. **Estudantização como Estabilização de Variância**: Ao dividir a estatística bootstrap pelo seu respectivo erro padrão estimado em cada subamostra, nós aproximamos a distribuição amostral de um pivô cuja distribuição é assintoticamente independente dos parâmetros de perturbação.
+
+3. **Instabilidade Computacional**: Embora assintoticamente superior, o intervalo estudantizado pode ser muito instável em pequenas amostras ($n < 20$) se o denominador (a estimativa de erro padrão $\widehat{se}^*$) flutuar drasticamente perto de zero, gerando caudas pesadas para $t^*$ e intervalos extremamente largos em algumas réplicas.
+
+:::
+---
+
+## Exercício 5
+
+### a)
+
+1. Gere dados de uma distribuição de Cauchy.
+
+2. Assuma incorretamente um modelo Normal para o bootstrap paramétrico.
+
+3. Compare:
+   - bootstrap paramétrico;
+   - bootstrap não paramétrico.
+
+4. Utilize como critério de comparação o EQM da estimativa do erro padrão da média.
+
+5. Faça gráficos comparativos.
+
+```{r}
+# Parâmetros
+M_ex5 <- 1000
+B_ex5 <- 200
+n_ex5 <- 50
+
+# Gerar referência de variabilidade real das médias amostrais de Cauchy por Monte Carlo
+set.seed(202605)
+ref_cauchy_means <- colMeans(matrix(rcauchy(n_ex5 * 10000), nrow = n_ex5))
+se_real_emp_ex5 <- sd(ref_cauchy_means)
+
+# Vetores para armazenar estimativas de erro padrão
+se_param_ex5 <- numeric(M_ex5)
+se_nonparam_ex5 <- numeric(M_ex5)
+
+for (m in 1:M_ex5) {
+  # Gerar amostra Cauchy
+  y <- rcauchy(n_ex5)
+
+  # 1. Paramétrico (Normal incorreto: se = s / sqrt(n))
+  se_param_ex5[m] <- sd(y) / sqrt(n_ex5)
+
+  # 2. Não paramétrico vetorizado
+  boot_samples <- matrix(sample(y, size = n_ex5 * B_ex5, replace = TRUE), nrow = n_ex5)
+  boot_means <- colMeans(boot_samples)
+  se_nonparam_ex5[m] <- sd(boot_means)
+}
+
+# Calcular o Erro Quadrático Médio em relação à referência empírica
+eqm_param_ex5 <- mean((se_param_ex5 - se_real_emp_ex5)^2)
+eqm_nonparam_ex5 <- mean((se_nonparam_ex5 - se_real_emp_ex5)^2)
+
+# Exibir os resultados de variabilidade
+df_ex5_res <- data.frame(
+  Metodo = c("Bootstrap Paramétrico (Normal)", "Bootstrap Não Paramétrico"),
+  Media_Estimativa_SE = c(mean(se_param_ex5), mean(se_nonparam_ex5)),
+  Desvio_Padrao_Estimativas = c(sd(se_param_ex5), sd(se_nonparam_ex5)),
+  EQM_Ref_Empirica = c(eqm_param_ex5, eqm_nonparam_ex5)
+)
+
+df_ex5_res
+
+df_graf_ex5 <- data.frame(
+  SE_Est = c(se_param_ex5, se_nonparam_ex5),
+  Metodo = rep(c("Paramétrico (Normal)", "Não Paramétrico"), each = M_ex5)
+)
+
+ggplot(df_graf_ex5, aes(x = SE_Est, fill = Metodo)) +
+  geom_density(alpha = 0.5) +
+  scale_fill_kde() +
+  scale_x_log10() +
+  labs(
+    title = "Comparação das Estimativas do Erro Padrão da Média (Escala Log)",
+    x = "Estimativa do Erro Padrão (log)",
+    y = "Densidade"
+  )
+```
+
+### b)
+
+Discuta o impacto do erro de especificação do modelo na validade da inferência bootstrap.
+
+:::{.azul}
+O bootstrap paramétrico é altamente sensível ao modelo adotado. Se o modelo estiver errado (como assumir Normalidade para dados com caudas extremamente pesadas como Cauchy), a estrutura imposta forçará resultados inválidos. O bootstrap não paramétrico, por ser livre de distribuição ("distribution-free"), reflete as anomalias da amostra original de maneira muito mais fiel, embora para a Cauchy o próprio conceito de erro padrão da média seja teoricamente problemático.
+:::
+
+---
+
+## Exercício 6
+
+### a)
+
+1. Gere amostras de uma distribuição Exponencial.
+
+2. Utilize bootstrap para estimar:
+   - erro padrão da mediana;
+   - intervalo percentil;
+   - intervalo normal.
+
+3. Compare os resultados para:
+
+$$n=20, \quad n=50, \quad n=100.$$
+
+```{r}
+n_vals <- c(20, 50, 100)
+B <- 1000
+
+for(n in n_vals){
+  x <- rexp(n, rate = 1)
+  med_obs <- median(x)
+  med_boot <- replicate(B, median(sample(x, replace = TRUE)))
+
+  ep <- sd(med_boot)
+  ic_perc <- quantile(med_boot, c(0.025, 0.975))
+  ic_norm <- med_obs + c(-1, 1) * qnorm(0.975) * ep
+
+  cat("\nResultados para n =", n, "\n")
+  cat("EP:", round(ep, 4), "\n")
+  cat("IC Percentil:", round(ic_perc, 4), "\n")
+  cat("IC Normal:", round(ic_norm, 4), "\n")
+}
+```
+
+### b)
+
+Explique por que a distribuição assintótica da mediana depende da densidade no ponto central.
+
+:::{.azul}
+Teoricamente, sob certas condições de regularidade, a variância assintótica da mediana amostral é dada por $1 / [4 n f(m)^2]$, onde $f(m)$ é a função densidade de probabilidade avaliada na verdadeira mediana $m$. Se a densidade no ponto central for baixa, a dispersão das estimativas aumenta consideravelmente, tornando a mediana mais variável. O bootstrap tenta capturar empiricamente a forma dessa densidade perto do centro.
+:::
+
+---
+
+## Exercício 7
+
+Considere uma amostra aleatória $X_1, \dots, X_n$ com tamanho $n=30$.
+
+Desejamos testar:
+
+$$H_0:\ X_i \sim N(0,1)$$
+
+contra
+
+$$H_1:\ X_i \not\sim N(0,1).$$
+
+Como estatística de teste, utilize:
+
+$$T = \max_{1 \le i \le n} |X_i|.$$
+
+### a)
+
+1. Gere uma amostra observada de tamanho $n=30$ de uma distribuição $t$ com 3 graus de liberdade.
+
+2. Calcule a estatística observada:
+
+$$T_{obs} = \max |X_i|.$$
+
+3. Sob $H_0$, gere $B=5000$ amostras Monte Carlo de tamanho $n=30$ provenientes de uma distribuição $N(0,1)$.
+
+4. Para cada amostra simulada, calcule:
+
+$$T^{(b)} = \max_{1 \le i \le n} |X_i^{(b)}|.$$
+
+5. Utilize as replicações Monte Carlo para aproximar o p-valor:
+
+$$\hat{p} = \frac{1}{B} \sum_{b=1}^{B} \mathbf{1}_{\{T^{(b)} \ge T_{obs}\}}.$$
+
+6. Faça um histograma das estatísticas simuladas e indique graficamente o valor observado $T_{obs}$.
+
+7. Interprete o resultado do teste.
+
+```{r}
+n <- 30
+B <- 5000
+
+# 1. Amostra Observada (sob t3) e Estatística
+x_obs <- rt(n, df = 3)
+T_obs <- max(abs(x_obs))
+
+# 3 e 4. Simulação sob H0 (Normal Padrão)
+T_sim <- numeric(B)
+for(b in 1:B){
+  x_sim <- rnorm(n, mean = 0, sd = 1)
+  T_sim[b] <- max(abs(x_sim))
+}
+
+# 5. Cálculo do p-valor
+p_valor <- sum(T_sim >= T_obs) / B
+
+# 6. Gráfico
+hist(T_sim, breaks = 30, col = "gray80", main = "Distribuição Nula de T (Monte Carlo)",
+     xlab = expression(T == max("|"*X[i]*"|")), prob = TRUE)
+abline(v = T_obs, col = "red", lwd = 2)
+legend("topright", legend = paste("T_obs (p-valor =", round(p_valor, 4), ")"),
+       col = "red", lwd = 2)
+```
+
+
+:::{.azul}
+
+Portanto rejeitamos $H_0$.
+
+A estatística $T = max|X_i|$ é sensível a valores extremos. A distribuição $t$ com 3 graus de liberdade possui caudas substancialmente mais pesadas que a Normal padrão. Portanto, é esperado que $T_{obs}$ seja maior do que a maioria dos valores gerados sob $h_0$ (Normal).
+:::
+
+### b)
+
+Qual é a ideia fundamental de um teste de Monte Carlo?
+
+:::{.azul}
+A ideia fundamental de um teste de Monte Carlo é simular diretamente a distribuição da estatística de teste sob a hipótese nula $H_0$ quando a distribuição analítica é desconhecida ou matematicamente intratável.
+:::
+
+### c)
+
+O que acontece com o erro Monte Carlo quando $B$ aumenta?
+
+:::{.azul}
+Quando $B$ aumenta, o erro de Monte Carlo diminui e o p-valor estimado $\hat{p}$ converge para o p-valor verdadeiro que obteríamos se pudéssemos simular a distribuição nula infinitamente.
+:::
+
+### d)
+
+Compare testes de Monte Carlo com testes assintóticos para a média amostral e para a variância amostral.
+
+:::{.azul}
+Testes assintóticos (como testes Z ou t para variâncias baseadas na qui-quadrado) dependem de $n \to \infty$ para que suas aproximações sejam válidas, podendo ter péssimo controle de erro Tipo I em amostras pequenas. Testes de Monte Carlo contornam a exigência de amostras grandes simulando diretamente o comportamento para o $n$ exato da amostra, sendo exatos se o mecanismo gerador sob $H_0$ for completamente especificado.
+:::
