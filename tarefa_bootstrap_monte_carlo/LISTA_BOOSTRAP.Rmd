@@ -16,6 +16,11 @@ output:
     df_print: paged
 ---
 
+**GRUPO:**
+Davi Augusto, Eduardo Garcez e João Arend.
+
+---
+
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(
   echo = TRUE,
@@ -270,7 +275,9 @@ n(1 - X_{(n)}) \xrightarrow{d} \text{Exponencial}(1)
 $$
 
 Isso significa que a flutuação do máximo amostral em relação ao verdadeiro parâmetro $\theta = 1$ é contínua.
-A distribuição bootstrap de $n(X_n - X_n)$ dado os dados converge para uma distribuição com massa ~63,2% concentrada em zero (quando $X_n* = X_n$) e o restante espalhado nos outros valores. Isso nunca converge para Exponencial(1)
+A distribuição bootstrap de $n(X_n^* - X_n)$ dado os dados converge para uma distribuição com massa ~63,2% concentrada em zero (quando $X_n* = X_n$) e o restante espalhado nos outros valores. Isso nunca converge para Exponencial(1).
+
+A garantia de que o Bootstrap replica corretamente a distribuição assintótica está no Método Delta Funcional, que requer um funcional $T(F)$ do estimador seja Hadamard diferenciável na verdadeira distribuição $F$. O funcional do extremo (máximo nesse caso) não é Hadamard diferenciável. Portanto quando trocamos $F$ por \hat{F}_n o fato do funcional não ser "suave" faz com que distribuição reamostrada não convirja de maneira assintótica para amostra original.
 
 :::
 

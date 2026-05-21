@@ -2976,6 +2976,8 @@ div.tocify {
 </div>
 
 
+<p><strong>GRUPO:</strong> Davi Augusto, Eduardo Garcez e João Arend.</p>
+<hr />
 <style>
 body {
   color: #1f2933;
@@ -3184,7 +3186,8 @@ table {
 <p><span class="math display">\[
 n(1 - X_{(n)}) \xrightarrow{d} \text{Exponencial}(1)
 \]</span></p>
-<p>Isso significa que a flutuação do máximo amostral em relação ao verdadeiro parâmetro <span class="math inline">\(\theta = 1\)</span> é contínua. A distribuição bootstrap de <span class="math inline">\(n(X_n - X_n)\)</span> dado os dados converge para uma distribuição com massa ~63,2% concentrada em zero (quando <span class="math inline">\(X_n* = X_n\)</span>) e o restante espalhado nos outros valores. Isso nunca converge para Exponencial(1)</p>
+<p>Isso significa que a flutuação do máximo amostral em relação ao verdadeiro parâmetro <span class="math inline">\(\theta = 1\)</span> é contínua. A distribuição bootstrap de <span class="math inline">\(n(X_n^* - X_n)\)</span> dado os dados converge para uma distribuição com massa ~63,2% concentrada em zero (quando <span class="math inline">\(X_n* = X_n\)</span>) e o restante espalhado nos outros valores. Isso nunca converge para Exponencial(1).</p>
+<p>A garantia de que o Bootstrap replica corretamente a distribuição assintótica está no Método Delta Funcional, que requer um funcional <span class="math inline">\(T(F)\)</span> do estimador seja Hadamard diferenciável na verdadeira distribuição <span class="math inline">\(F\)</span>. O funcional do extremo (máximo nesse caso) não é Hadamard diferenciável. Portanto quando trocamos <span class="math inline">\(F\)</span> por _n o fato do funcional não ser “suave” faz com que distribuição reamostrada não convirja de maneira assintótica para amostra original.</p>
 </div>
 <hr />
 </div>
